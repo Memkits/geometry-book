@@ -2331,7 +2331,7 @@
                     , fields
                   , 'app.schema/ReaderState
           :examples $ []
-          :schema $ quote $ Fn Input (-> ReaderState) (:generics Input)
+          :schema $ quote $ Fn Input (-> ReaderState) (:generics Input) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-archived-struct)
             :code $ quote $ let
                 restored $ decode-reader-state $ {} (:selected |quaternions) (:active-section |history)
@@ -2377,7 +2377,7 @@
                   (:none) cursor-states
               Store :states checked-states :extra $ dissoc store :states
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states

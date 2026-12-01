@@ -34,10 +34,10 @@ jobs:
         yarn --version
 
     - name: Set up Calcit and Caps
-      uses: calcit-lang/setup-calcit@ca701be5a471759e442aa053cd100720bbe1f09f # v1.5.0
+      uses: calcit-lang/setup-calcit@aab12ef8046e89eeb59e1b1d78b3b84c5fde903d # v1.5.2
       with:
         tools: calcit,caps
-        caps-version: "0.1.1"
+        caps-version: "0.1.2"
 
     - name: Resolve immutable dependencies
       run: |
@@ -72,6 +72,10 @@ jobs:
             all(.data.definitions[]; .id as $id |
               all(.occurrences | map(.kind) + map(select(.intent == "unresolved") | .intent) | group_by(.)[];
                 length <= ($budget[0].weak[$id][.[0]] // 0)))'
+        calcit calcit.cirru analyze weak-types --only data-dynamic --format json |
+          jq -e 'all(.data.definitions[];
+            (.id == "app.schema/Op" and (.occurrences | length <= 1)) or
+            (.id == "app.schema/Store" and (.occurrences | length <= 2)))'
         test "$strict_exit" -eq 0
         jq -e '.data.workflow.status == "passed" and .diagnostics == []' /tmp/geometry-book-strict.json
 
@@ -133,7 +137,7 @@ jobs:
 
     - name: Upload and verify static assets on COS
       if: steps.cos-credentials.outputs.available == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
-      uses: worktools/cos-upload-action@06d6027dcca6413c5936e04a9b6e9f0d5ef71ba0 # v1.2.0
+      uses: worktools/cos-upload-action@8c4f3d09a4478b0d4c8698ffb94759b41831cba8 # v1.3.0
       with:
         source-dir: dist
         bucket: ${{ secrets.COS_BUCKET }}

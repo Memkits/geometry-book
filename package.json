@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@calcit/procs": "0.58.2",
+    "@calcit/procs": "0.60.1",
     "cirru-color": "^0.2.4",
     "copy-text-to-clipboard": "^3.2.2",
     "cytoscape": "^3.34.0",
@@ -18,6 +18,6 @@
     "dev": "yarn compile && vite",
     "release": "yarn build"
   },
-  "version": "0.0.3",
+  "version": "0.0.4",
   "packageManager": "yarn@4.18.0"
 }

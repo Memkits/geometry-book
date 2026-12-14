@@ -97,11 +97,12 @@
             let
                 store $ :store reel
                 states $ :states store
-                branch $ decode-map-as (>> states :knowledge-graph) (Map respo.schema/CoordKey Dynamic)
-                cursor $ decode-map-as
-                  .unwrap-or (get branch :cursor) ([])
-                  List respo.schema/CoordKey
-                reader-state $ app.schema/decode-reader-state $ .unwrap-or (get branch :data) ({})
+                branch $ >> states :knowledge-graph
+                cursor $ [] :knowledge-graph
+                reader-state $ match (get branch :data)
+                  (:some data) (app.schema/decode-reader-state data)
+                  (:none)
+                    app.schema/decode-reader-state $ {}
               div ({}) (comp-knowledge-graph cursor reader-state)
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
@@ -785,48 +786,33 @@
           :schema $ quote $ Fn app.schema/ReaderState (List respo.schema/CoordKey) (-> respo.schema/Component)
         'effect-knowledge-network $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defeffect effect-knowledge-network (graph-data) (action el at-place?)
-            when (= action :mount) (fcose cytoscape)
+            when (= action :mount)
+              (js-cast fcose (Fn JsObject (-> Unit)))
+                , cytoscape
             when (= action :mount)
               let
                   options $ js-object (:container el)
-                    :elements $ to-js-data graph-data
+                    :elements $ calcit.js/to-js-data graph-data
                     :autoungrabify true
                     :boxSelectionEnabled false
-                    :style $ to-js-data $ concat
-                      [] $ {} (:selector |node)
-                        :style $ {} (:label "|data(label)") (:shape |round-rectangle)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:width 148) (:height 54)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:padding 0) (:font-size |11px)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:font-weight |600) (:text-wrap |wrap)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:text-max-width |110px) (:text-valign |center)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:text-halign |center) (:color |#36506e)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:background-color |#edf6ff) (:border-width |1px)
-                      [] $ {} (:selector |node)
-                        :style $ {} (:border-color |#9fc8ed) (:overlay-opacity |0)
-                      [] $ {} (:selector "|node[domain = 'complex']")
+                    :style $ calcit.js/to-js-data $ []
+                      {} (:selector |node)
+                        :style $ {} (:label "|data(label)") (:shape |round-rectangle) (:width |148px) (:height |54px) (:padding |0px) (:font-size |11px) (:font-weight |600) (:text-wrap |wrap) (:text-max-width |110px) (:text-valign |center) (:text-halign |center) (:color |#36506e) (:background-color |#edf6ff) (:border-width |1px) (:border-color |#9fc8ed) (:overlay-opacity |0)
+                      {} (:selector "|node[domain = 'complex']")
                         :style $ {} (:background-color |#e8f3ff) (:border-color |#8abcea)
-                      [] $ {} (:selector "|node[domain = 'quaternion']")
+                      {} (:selector "|node[domain = 'quaternion']")
                         :style $ {} (:background-color |#f2edff) (:border-color |#ad98e8)
-                      [] $ {} (:selector "|node[domain = 'geometric']")
+                      {} (:selector "|node[domain = 'geometric']")
                         :style $ {} (:background-color |#e8f8f2) (:border-color |#8acfb3)
-                      [] $ {} (:selector "|node[domain = 'spacetime']")
+                      {} (:selector "|node[domain = 'spacetime']")
                         :style $ {} (:background-color |#fff3e6) (:border-color |#efb783)
-                      [] $ {} (:selector |edge)
-                        :style $ {} (:width |1.2px) (:line-color |#b9cce0)
-                      [] $ {} (:selector |edge)
-                        :style $ {} (:target-arrow-color |#b9cce0) (:target-arrow-shape |triangle)
-                      [] $ {} (:selector |edge)
-                        :style $ {} (:curve-style |bezier) (:arrow-scale |0.7)
-                      [] $ {} (:selector |edge)
-                        :style $ {} (:opacity |0.72) (:overlay-opacity |0)
+                      {} (:selector |edge)
+                        :style $ {} (:width |1.2px) (:line-color |#b9cce0) (:target-arrow-color |#b9cce0) (:target-arrow-shape |triangle) (:curve-style |bezier) (:arrow-scale |0.7) (:opacity |0.72) (:overlay-opacity |0)
                     :layout $ js-object (:name |fcose) (:animate false) (:fit false) (:padding 96) (:quality |proof) (:nodeRepulsion 90000) (:idealEdgeLength 380) (:edgeElasticity 0.15) (:nodeSeparation 120) (:gravity 0.02) (:gravityRange 3.8) (:numIter 2500) (:tilingPaddingVertical 60) (:tilingPaddingHorizontal 60) (:tile true) (:randomize true) (:nodeDimensionsIncludeLabels true)
-                  cy $ js-cast (cytoscape options) 'CytoscapeHost
+                  cy $ js-cast
+                      js-cast cytoscape $ Fn JsObject $ -> JsObject
+                      , options
+                    , 'CytoscapeHost
                   element $ contract/expect-object |knowledge-network-element el
                 reset! *knowledge-network-instances $ assoc @*knowledge-network-instances element cy
                 browser/set-timeout!
@@ -1050,9 +1036,14 @@
                       closing-index $ inc $ .unwrap
                         find-index (rest lines)
                           fn (line) (= line |---)
-                      metadata $ parse-cirru-edn $ join-string
-                        slice lines 1 $ Some closing-index
-                        , "|\n"
+                      metadata $ match
+                        try-parse-cirru-edn-as
+                          join-string
+                            slice lines 1 $ Some closing-index
+                            , "|\n"
+                          Map Tag app.schema/KnowledgeMetaValue
+                        (:ok m) m
+                        (:err msg) (raise msg)
                       body $ join-string
                         slice lines (inc closing-index) None
                         , "|\n"
@@ -1077,8 +1068,15 @@
                     map errors $ fn (error)
                       str "|- " $ :message error
                     , "|\n"
-                serialized $ format-cirru-edn $ pairs-map pairs
-              quasiquote $ decode-map-as (parse-cirru-edn ~serialized) (Map String app.schema/KnowledgeDoc)
+                serialized $ format-cirru-edn $ pairs-map
+                  map pairs $ fn (pair)
+                    []
+                      .unwrap $ first pair
+                      decode-knowledge-doc $ .unwrap $ last pair
+              quasiquote $ match
+                try-parse-cirru-edn-as ~serialized $ Map String app.schema/KnowledgeDoc
+                (:ok v) v
+                (:err msg) (raise msg)
           :examples $ []
           :schema $ quote $ Macro
             -> $ Expr $ Map String app.schema/KnowledgeDoc
@@ -2138,7 +2136,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println |Running-mode: $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             render-app!
             add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools-toggle! |k $ fn () $ on-control! (typed/Control :toggle)
@@ -2149,11 +2147,14 @@
                     get config/site :storage-key
                     , .unwrap
                   (:some raw)
-                    dispatch! $ schema/Op :hydrate-storage $ schema/decode-store (parse-cirru-edn raw)
+                    dispatch! $ schema/Op :hydrate-storage $ schema/parse-stored-store raw
                   (:none) &unit
                 reset! *storage-ready? true
                 , &unit
-              fn (error) (eprintln |Could-not-restore-saved-data error) (hud! |error "|存档恢复失败，已暂停自动保存。") &unit
+              fn (error) (eprintln |Could-not-restore-saved-data error)
+                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                  , |error "|存档恢复失败，已暂停自动保存。"
+                , &unit
             browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             browser/document-add-event-listener! |visibilitychange $ fn (event)
               match (browser/visibility-state)
@@ -2194,8 +2195,10 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -2268,6 +2271,15 @@
           :code $ quote $ defstruct KnowledgeEdge (:source String) (:target String) (:relation String) (:kind Tag)
           :examples $ []
           :schema $ quote StructDef
+        'KnowledgeMetaField $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion KnowledgeMetaField String Tag
+          :examples $ []
+        'KnowledgeMetaItem $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion KnowledgeMetaItem String (Map Tag app.schema/KnowledgeMetaField)
+          :examples $ []
+        'KnowledgeMetaValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion KnowledgeMetaValue String Tag (Set String) (List app.schema/KnowledgeMetaItem)
+          :examples $ []
         'KnowledgeRecommendation $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct KnowledgeRecommendation (:id String) (:label String) (:summary String) (:kind String) (:relation String) (:direction String)
             :tags $ Set String
@@ -2284,7 +2296,7 @@
           :schema $ quote StructDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
-            :states (List respo.schema/CoordKey) Dynamic
+            :states (List respo.schema/CoordKey) respo.schema/StateValue
             :reader (List respo.schema/CoordKey) app.schema/ReaderState
             :hydrate-storage app.schema/Store
           :examples $ []
@@ -2297,8 +2309,8 @@
           :schema $ quote StructDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map respo.schema/CoordKey Dynamic
-            :extra $ Map Tag Dynamic
+            :states $ Map respo.schema/CoordKey respo.schema/StateValue
+            :extra $ Map Tag respo.schema/StateValue
           :examples $ []
           :schema $ quote StructDef
         'decode-knowledge-doc $ %{} 'CodeEntry
@@ -2316,20 +2328,41 @@
               assert= 0 $ count $ .unwrap (:tags explicit-tags)
         'decode-reader-state $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-reader-state (raw)
-            if
-              and (struct? raw) (&struct:matches? raw ReaderState)
-              assert-type raw ReaderState
-              let
-                  fields $ decode-map-as
-                    if (struct? raw) (&struct:to-map raw) raw
-                    Map Tag Dynamic
-                decode-map-as
-                  merge
-                    {} (:selected |complex-numbers) (:active-section |history)
-                      :history $ []
-                      :view :reader
-                    , fields
-                  , 'app.schema/ReaderState
+            match (try-struct->map raw)
+              (:some struct-fields)
+                struct-match raw (ReaderState value value)
+                  _ _ $ let
+                      selected $ match (get struct-fields :selected)
+                        (:some v) (decode-map-as v String)
+                        (:none) |complex-numbers
+                      active-section $ match (get struct-fields :active-section)
+                        (:some v) (decode-map-as v String)
+                        (:none) |history
+                      history $ match (get struct-fields :history)
+                        (:some v)
+                          decode-map-as v $ List String
+                        (:none) ([])
+                      view $ match (get struct-fields :view)
+                        (:some v) (decode-map-as v Tag)
+                        (:none) :reader
+                    ReaderState :selected selected :active-section active-section :history history :view view
+              (:none)
+                let
+                    fields $ decode-map-as raw $ Map Tag Dynamic
+                    selected $ match (get fields :selected)
+                      (:some v) (decode-map-as v String)
+                      (:none) |complex-numbers
+                    active-section $ match (get fields :active-section)
+                      (:some v) (decode-map-as v String)
+                      (:none) |history
+                    history $ match (get fields :history)
+                      (:some v)
+                        decode-map-as v $ List String
+                      (:none) ([])
+                    view $ match (get fields :view)
+                      (:some v) (decode-map-as v Tag)
+                      (:none) :reader
+                  ReaderState :selected selected :active-section active-section :history history :view view
           :examples $ []
           :schema $ quote $ Fn Input (-> ReaderState) (:generics Input) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-archived-struct)
@@ -2337,7 +2370,10 @@
                 restored $ decode-reader-state $ {} (:selected |quaternions) (:active-section |history)
                   :history $ [] |complex-numbers
                 saved $ struct-with restored $ :view :map
-                again $ decode-reader-state $ parse-cirru-edn (format-cirru-edn saved)
+                again $ match
+                  try-parse-cirru-edn-as (format-cirru-edn saved) ReaderState
+                  (:ok v) (decode-reader-state v)
+                  (:err msg) (raise msg)
                 bad-message $ try
                   do
                     decode-store $ {} $ :states
@@ -2351,33 +2387,79 @@
               assert= :map $ :view again
               assert= |quaternions $ :selected again
               assert= ([] |complex-numbers) (:history again)
-              assert |invalid-selected-is-rejected-before-hydrate $ starts-with? bad-message "|decode-map-as failed at $.selected:"
+              assert |invalid-selected-is-rejected-before-hydrate $ starts-with? bad-message "|decode-map-as failed"
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (raw)
             let
                 store $ decode-map-as raw $ Map Tag Dynamic
-                states $ decode-map-as
-                  .unwrap-or (get store :states) ({})
+                raw-states $ decode-map-as
+                  match (get store :states)
+                    (:some v) v
+                    (:none) ({})
                   Map respo.schema/CoordKey Dynamic
-                cursor-states $ match (get states :cursor)
+                base-states $ foldl
+                  .to-list $ keys raw-states
+                  assert-type ({}) (Map respo.schema/CoordKey respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc k $ respo.schema/state-value $ .unwrap (&map:get raw-states k)
+                cursor-states $ match (get raw-states :cursor)
                   (:some raw-cursor)
                     if (nil? raw-cursor)
-                      assoc states :cursor $ []
-                      assoc states :cursor $ decode-map-as raw-cursor $ List respo.schema/CoordKey
-                  (:none) states
-                checked-states $ match (get cursor-states :knowledge-graph)
+                      assoc base-states :cursor $ []
+                      assoc base-states :cursor $ decode-map-as raw-cursor $ List respo.schema/CoordKey
+                  (:none) base-states
+                checked-states $ match (get raw-states :knowledge-graph)
                   (:some raw-branch)
                     let
                         branch $ decode-map-as raw-branch $ Map respo.schema/CoordKey Dynamic
+                        typed-branch $ foldl
+                          .to-list $ keys branch
+                          assert-type ({}) (Map respo.schema/CoordKey respo.schema/StateValue)
+                          fn (acc k)
+                            assoc acc k $ respo.schema/state-value $ .unwrap (&map:get branch k)
                         normalized $ match (get branch :data)
                           (:some data)
-                            assoc branch :data $ decode-reader-state data
-                          (:none) branch
+                            assoc typed-branch :data $ respo.schema/state-value $ decode-reader-state data
+                          (:none) typed-branch
                       assoc cursor-states :knowledge-graph normalized
                   (:none) cursor-states
-              Store :states checked-states :extra $ dissoc store :states
+                ext-raw $ dissoc store :states
+                extra $ foldl
+                  .to-list $ keys ext-raw
+                  assert-type ({}) (Map Tag respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc k $ respo.schema/state-value $ .unwrap (&map:get ext-raw k)
+              Store :states checked-states :extra extra
           :examples $ []
           :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
+        'edn->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn edn->state-value (v)
+            match v
+              (:nil) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:tag s) (to-tag s)
+              (:symbol s) s
+              (:list xs) (map xs edn->state-value)
+              (:set xs) (map xs edn->state-value)
+              (:map m)
+                foldl (.to-list m) ({})
+                  fn (acc pair)
+                    let
+                        k $ edn->state-value $ .unwrap (get pair 0)
+                        val $ edn->state-value $ .unwrap (get pair 1)
+                      assoc acc k val
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> respo.schema/StateValue)
+        'parse-stored-store $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-stored-store (raw)
+            match (edn:parse raw)
+              (:ok edn)
+                decode-store $ edn->state-value edn
+              (:err msg) (raise msg)
+          :examples $ []
+          :schema $ quote $ Fn String (-> Store) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states
@@ -2393,13 +2475,9 @@
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor s)
-                struct-with store $ :states $ decode-map-as
-                  update-state-tree (:states store) cursor s
-                  Map respo.schema/CoordKey Dynamic
+                struct-with store $ :states $ respo.cursor/update-state-map (:states store) cursor s
               (:reader cursor s)
-                struct-with store $ :states $ decode-map-as
-                  update-state-tree (:states store) cursor s
-                  Map respo.schema/CoordKey Dynamic
+                struct-with store $ :states $ respo.cursor/update-state-map (:states store) cursor s
               (:hydrate-storage data) data
           :examples $ []
           :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store)
@@ -2421,7 +2499,7 @@
               assert= initial $ updater changed (app.schema/Op :hydrate-storage initial) |restore 2
               let
                   wire $ assoc (:extra changed) :states $ :states changed
-                  restored $ app.schema/decode-store $ parse-cirru-edn (format-cirru-edn wire)
+                  restored $ app.schema/parse-stored-store $ format-cirru-edn wire
                 assert= |kept $ .unwrap $ get (:extra restored) :content
                 match
                   get-in (:states restored) ([] :knowledge-graph :data)

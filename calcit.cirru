@@ -2419,7 +2419,13 @@
                             assoc acc k $ respo.schema/state-value $ .unwrap (&map:get branch k)
                         normalized $ match (get branch :data)
                           (:some data)
-                            assoc typed-branch :data $ respo.schema/state-value $ decode-reader-state data
+                            let
+                                rs $ decode-reader-state data
+                              assoc typed-branch :data $ respo.schema/state-value $ {}
+                                :selected $ :selected rs
+                                :active-section $ :active-section rs
+                                :history $ :history rs
+                                :view $ :view rs
                           (:none) typed-branch
                       assoc cursor-states :knowledge-graph normalized
                   (:none) cursor-states

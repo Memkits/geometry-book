@@ -109,7 +109,7 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State Op app.schema/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :state
         'comp-global-map-network $ %{} 'CodeEntry (:doc |)
@@ -2130,15 +2130,15 @@
             reset! *reel $ typed/record-op updater @*reel action
               decode-map-as (shortid/generate) 'String
               decode-map-as (js/Date.now) 'Number
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println |Running-mode: $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
-            add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools-toggle! |k $ fn () $ on-control! (typed/Control :toggle)
             try
               do
@@ -2175,9 +2175,10 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             when @*storage-ready? $ let
@@ -2192,9 +2193,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
+                render-app!
                 (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
                   , |ok~ |Ok
               (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))

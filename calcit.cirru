@@ -35,6 +35,10 @@
           :code $ quote $ defstruct NetworkNode (:id String) (:label String) (:era String) (:domain String) (:kind String)
           :examples $ []
           :schema $ quote StructDef
+        'RawKnowledgeEntry $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct RawKnowledgeEntry (:path String) (:content String)
+          :examples $ []
+          :schema $ quote StructDef
         'card-queue $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn card-queue (node blueprint)
             let
@@ -135,7 +139,7 @@
                 button
                   {} (:class-name style-overview-map-close)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :reader cursor $ struct-with state (:view :reader)
@@ -199,7 +203,7 @@
                                         , .unwrap-or ||
                                       , "| · " $ :era stage
                                     :on-click $ fn (e d!)
-                                      hint-fn $ Fn respo.schema/RespoEvent
+                                      fn-type $ Fn respo.schema/RespoEvent
                                         Fn Op $ -> Unit
                                         -> Unit
                                       when (target .some?)
@@ -242,7 +246,7 @@
                     , .unwrap-or ||
                 timeline-active-id $ timeline-selected .unwrap-or $ timeline-parent .unwrap-or selected-id
                 navigate! $ fn (target-id d!)
-                  hint-fn $ Fn String
+                  fn-type $ Fn String
                     Fn Op $ -> Unit
                     -> Unit
                   d! $ Op :reader cursor $ app.schema/ReaderState :selected target-id :active-section |history :history
@@ -279,7 +283,7 @@
                               :class-name $ if current? (str-spaced style-history-node style-history-node-current)
                                 if visited? (str-spaced style-history-node style-history-node-visited) style-history-node
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn Op $ -> Unit
                                   -> Unit
                                 navigate! id d!
@@ -313,7 +317,7 @@
                           str-spaced style-history-view-toggle style-history-view-toggle-active
                           , style-history-view-toggle
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           d! $ Op :reader cursor $ struct-with state (:view :map)
@@ -326,7 +330,7 @@
                           str-spaced style-history-view-toggle style-history-view-toggle-active
                           , style-history-view-toggle
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           d! $ Op :reader cursor $ struct-with state (:view :timeline)
@@ -339,7 +343,7 @@
                           str-spaced style-history-view-toggle style-history-view-toggle-active
                           , style-history-view-toggle
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           d! $ Op :reader cursor $ struct-with state (:view :heatmap)
@@ -376,7 +380,7 @@
                               str-spaced style-reader-outline-item style-reader-outline-active
                               , style-reader-outline-item
                             :on-click $ fn (e d!)
-                              hint-fn $ Fn respo.schema/RespoEvent
+                              fn-type $ Fn respo.schema/RespoEvent
                                 Fn Op $ -> Unit
                                 -> Unit
                               d! $ Op :reader cursor $ struct-with state
@@ -404,7 +408,7 @@
                             [] idx $ button $ {} (:class-name style-reader-nav-button)
                               :inner-text $ :label target
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn Op $ -> Unit
                                   -> Unit
                                 navigate! id d!
@@ -428,7 +432,7 @@
                               [] idx $ button $ {} (:class-name style-reader-history-button)
                                 :inner-text $ str "|←" | $ :label target
                                 :on-click $ fn (e d!)
-                                  hint-fn $ Fn respo.schema/RespoEvent
+                                  fn-type $ Fn respo.schema/RespoEvent
                                     Fn Op $ -> Unit
                                     -> Unit
                                   navigate! id d!
@@ -444,7 +448,7 @@
                         [] idx $ button
                           {} (:class-name style-reader-relation-button)
                             :on-click $ fn (e d!)
-                              hint-fn $ Fn respo.schema/RespoEvent
+                              fn-type $ Fn respo.schema/RespoEvent
                                 Fn Op $ -> Unit
                                 -> Unit
                               navigate! (:id item) d!
@@ -520,7 +524,7 @@
                             str-spaced style-reader-section-card style-reader-section-active
                             , style-reader-section-card
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn Op $ -> Unit
                               -> Unit
                             d! $ Op :reader cursor $ struct-with state
@@ -581,7 +585,7 @@
                       [] idx $ button
                         {} (:class-name style-reader-related-card)
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn Op $ -> Unit
                               -> Unit
                             navigate! (:id item) d!
@@ -619,7 +623,7 @@
                     button
                       {} (:class-name style-overview-map-close)
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           d! $ Op :reader cursor $ struct-with state (:view :reader)
@@ -658,7 +662,7 @@
                 button
                   {} (:class-name style-overview-map-close)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :reader cursor $ struct-with state (:view :reader)
@@ -737,7 +741,7 @@
                                             [] id $ button
                                               {} (:class-name style-timeline-event)
                                                 :on-click $ fn (e d!)
-                                                  hint-fn $ Fn respo.schema/RespoEvent
+                                                  fn-type $ Fn respo.schema/RespoEvent
                                                     Fn Op $ -> Unit
                                                     -> Unit
                                                   d! $ Op :reader cursor $ struct-with
@@ -1008,7 +1012,7 @@
           :code $ quote $ defn knowledge-network-elements ()
             concat
               map knowledge-nodes $ fn (doc)
-                hint-fn $ Fn app.schema/KnowledgeDoc $ -> NetworkElement
+                fn-type $ Fn app.schema/KnowledgeDoc $ -> NetworkElement
                 NetworkNode :id (:id doc) :label (:label doc) :era
                   .unwrap-or (:era doc) |
                   , :domain (graph-domain-key doc) :kind $ kind-label $ .unwrap-or (:kind doc) :concept
@@ -1030,57 +1034,12 @@
           :code $ quote $ defmacro load-knowledge-docs ()
             let
                 paths $ [] |content/argand-plane.md |content/bombelli-algebra.md |content/cardano-casus.md |content/cartan-spinors.md |content/clifford-algebra.md |content/clifford-physics.md |content/clifford-synthesis.md |content/clifford.md |content/complex-equations.md |content/complex-multiplication.md |content/complex-numbers.md |content/complex-origin.md |content/complex-plane.md |content/complex-structure.md |content/computer-graphics.md |content/conformal-geometric-algebra.md |content/dirac-equation.md |content/dirac-square-root.md |content/euler-formula.md |content/exterior-algebra.md |content/frobenius-theorem.md |content/fundamental-theorem-algebra.md |content/geometric-product-card.md |content/geometric-product.md |content/grassmann.md |content/hamilton.md |content/hyperbolic-rotation.md |content/imaginary-unit.md |content/inner-product.md |content/lorentz-transform.md |content/maxwell-field.md |content/minkowski-spacetime.md |content/noncommutativity.md |content/quantum-spin.md |content/quaternion-problem.md |content/quaternion-product.md |content/quaternion-rotation.md |content/quaternion-use.md |content/quaternions.md |content/real-numbers.md |content/reflection.md |content/robotics.md |content/rotor.md |content/so3.md |content/spacetime-fields.md |content/spacetime-unification.md |content/spinor.md |content/su2.md |content/vector-analysis-debate.md |content/wedge-product.md |content/wessel-argand-gauss.md
-                pairs $ map paths $ fn (path)
-                  let
-                      lines $ split-lines $ read-file path
-                      closing-index $ inc $ .unwrap
-                        find-index (rest lines)
-                          fn (line) (= line |---)
-                      metadata $ match
-                        try-parse-cirru-edn-as
-                          join-string
-                            slice lines 1 $ Some closing-index
-                            , "|\n"
-                          Map Tag app.schema/KnowledgeMetaValue
-                        (:ok m) m
-                        (:err msg) (raise msg)
-                      body $ join-string
-                        slice lines (inc closing-index) None
-                        , "|\n"
-                      doc $ assoc
-                        assoc (assoc metadata :content body) :source path
-                        , :label $
-                          get metadata :title
-                          , .unwrap-or ||
-                    []
-                        get doc :id
-                        , .unwrap
-                      , doc
-                diagnostics $ validate-knowledge-docs! $ map pairs
-                  fn (pair)
-                    decode-knowledge-doc $ .unwrap $ last pair
-                errors $ :errors diagnostics
-                warnings $ :warnings diagnostics
-                _warnings $ &doseq (warning warnings)
-                  eprintln |[knowledge-warning] $ :message warning
-                _errors $ when-not (empty? errors)
-                  raise $ str "|Knowledge validation failed:\n" $ join-string
-                    map errors $ fn (error)
-                      str "|- " $ :message error
-                    , "|\n"
-                serialized $ format-cirru-edn $ pairs-map
-                  map pairs $ fn (pair)
-                    []
-                      .unwrap $ first pair
-                      decode-knowledge-doc $ .unwrap $ last pair
-              quasiquote $ match
-                try-parse-cirru-edn-as ~serialized $ Map String app.schema/KnowledgeDoc
-                (:ok v) v
-                (:err msg) (raise msg)
+                entries $ map paths $ fn (path)
+                  quasiquote $ app.comp.container/RawKnowledgeEntry :path ~path :content $ include-text ~path
+              quasiquote $ app.comp.container/parse-knowledge-docs $ [] ~@entries
           :examples $ []
           :schema $ quote $ Macro
             -> $ Expr $ Map String app.schema/KnowledgeDoc
-            :capabilities :fs-read :log
           :tests $ [] $ %{} 'TestEntry (:name |all-original-markdown-documents)
             :code $ quote $ let
                 docs knowledge-docs
@@ -1163,6 +1122,47 @@
                 true "|跨结构"
           :examples $ []
           :schema $ quote $ Fn app.schema/KnowledgeDoc (-> String)
+        'parse-knowledge-docs $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-knowledge-docs (entries)
+            let
+                docs $ map entries $ fn (entry)
+                  let
+                      path $ :path entry
+                      lines $ split-lines $ :content entry
+                      closing-index $ inc $ .unwrap
+                        find-index (rest lines)
+                          fn (line) (= line |---)
+                      metadata $ match
+                        try-parse-cirru-edn-as
+                          join-string
+                            slice lines 1 $ Some closing-index
+                            , "|\n"
+                          Map Tag app.schema/KnowledgeMetaValue
+                        (:ok m) m
+                        (:err msg) (raise msg)
+                      body $ join-string
+                        slice lines (inc closing-index) None
+                        , "|\n"
+                      doc $ assoc
+                        assoc (assoc metadata :content body) :source path
+                        , :label $
+                          get metadata :title
+                          , .unwrap-or ||
+                    decode-knowledge-doc doc
+                diagnostics $ validate-knowledge-docs! docs
+                errors $ :errors diagnostics
+              when-not (empty? errors)
+                raise $ str "|Knowledge validation failed:\n" $ join-string
+                  map errors $ fn (error)
+                    str "|- " $ :message error
+                  , "|\n"
+              let
+                  init $ {}
+                foldl docs init $ fn (acc doc)
+                  .assoc acc (:id doc) doc
+          :examples $ []
+          :schema $ quote $ Fn (List RawKnowledgeEntry)
+            -> $ Map String app.schema/KnowledgeDoc
         'related-knowledge-nodes $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn related-knowledge-nodes (id)
             map
@@ -1968,7 +1968,7 @@
                 ids $ map documents $ fn (doc) (:id doc)
                 docs $ foldl documents ({})
                   fn (acc doc)
-                    hint-fn $ Fn (Map String app.schema/KnowledgeDoc) app.schema/KnowledgeDoc $ -> (Map String app.schema/KnowledgeDoc)
+                    fn-type $ Fn (Map String app.schema/KnowledgeDoc) app.schema/KnowledgeDoc $ -> (Map String app.schema/KnowledgeDoc)
                     assoc acc (:id doc) doc
                 duplicates $ distinct $ filter ids
                   fn (id)
@@ -2140,8 +2140,8 @@
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
             listen-devtools-toggle! |k $ fn () $ on-control! (typed/Control :toggle)
-            try
-              do
+            match
+              try-js $ do
                 match
                   browser/storage-get $
                     get config/site :storage-key
@@ -2151,10 +2151,12 @@
                   (:none) &unit
                 reset! *storage-ready? true
                 , &unit
-              fn (error) (eprintln |Could-not-restore-saved-data error)
-                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
-                  , |error "|存档恢复失败，已暂停自动保存。"
-                , &unit
+              (:ok _) &unit
+              (:err error)
+                do (eprintln |Could-not-restore-saved-data error)
+                  (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                    , |error "|存档恢复失败，已暂停自动保存。"
+                  , &unit
             browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             browser/document-add-event-listener! |visibilitychange $ fn (event)
               match (browser/visibility-state)
@@ -2382,7 +2384,7 @@
                         :data $ {} $ :selected 42
                     , |unexpected-success
                   fn (message)
-                    hint-fn $ Fn String $ -> String
+                    fn-type $ Fn String $ -> String
                     , message
               assert= :reader $ :view restored
               assert= :map $ :view again
@@ -2509,11 +2511,10 @@
                   restored $ app.schema/parse-stored-store $ format-cirru-edn wire
                 assert= |kept $ .unwrap $ get (:extra restored) :content
                 match
-                  get-in (:states restored) ([] :knowledge-graph :data)
-                  (:ok value)
+                  respo.cursor/get-state-at (:states restored) ([] :knowledge-graph :data)
+                  (:some value)
                     assert= |quaternions $ :selected $ app.schema/decode-reader-state value
-                  (:err error)
-                    raise $ str error
+                  (:none) (raise |missing-knowledge-graph-state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
           :require $ respo.cursor :refer $ update-state-tree
